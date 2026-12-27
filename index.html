@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OneStream — Spatial Broadcast Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #06080d;
+      --panel: rgba(16, 20, 30, 0.78);
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(0, 240, 181, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(255, 77, 90, 0.14), transparent 34%),
+        var(--bg);
+      color: #f1f5f9;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+    }
+    .nav-btn.active {
+      background: rgba(0, 240, 181, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .floating-emoji {
+      position: absolute;
+      bottom: 14px;
+      font-size: 28px;
+      pointer-events: none;
+      animation: floatUp 1.9s ease-out forwards;
+      text-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    }
+    .gift-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      animation: giftPop 2.4s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.85); opacity: 1; }
+      100% { transform: translateY(-150px) scale(1.35); opacity: 0; }
+    }
+    @keyframes giftPop {
+      0% { transform: translate(-50%, 10px) scale(0.9); opacity: 0; }
+      15% { transform: translate(-50%, 0) scale(1.05); opacity: 1; }
+      85% { transform: translate(-50%, -6px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -24px) scale(0.95); opacity: 0; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+  </style>
+</head>
+<body class="pb-24">
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-3 z-40 mx-auto max-w-6xl px-4">
+    <div class="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/15 font-black text-emerald-300">OS</div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">OneStream</h1>
+          <p class="text-[11px] text-slate-400">onestreamv2 · Multi-Page Studio</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1.5" id="topNav">
+        <button data-page="home" class="nav-btn active rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold">Начало</button>
+        <button data-page="live" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/5">ON AIR</button>
+        <button data-page="videos" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/5">Видеа</button>
+        <button data-page="studio" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">Студио</button>
+        <button data-page="wallet" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/10">Точки</button>
+        <button data-page="profile" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/5">Профил</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="btnOpenWalletQuick" class="rounded-xl border border-amber-400/35 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-400/25">
+          🪙 <span id="headerPoints">0</span>
+        </button>
+        <button id="btnOpenUpload" class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold hover:bg-white/10">+ Качи</button>
+        <button id="btnOpenAuth" class="rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300">Вход</button>
+        <div id="userChip" class="hidden items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1.5 text-xs">
+          <span id="userAvatarWrap" class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full text-[11px] font-black text-slate-950"></span>
+          <span id="userNameLabel" class="max-w-[96px] truncate font-semibold"></span>
+          <button id="btnLogout" class="text-rose-300 hover:text-rose-200">Изход</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto mt-6 max-w-6xl space-y-6 px-4">
+    <!-- Search bar shared across pages -->
+    <div class="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2.5">
+      <input id="searchInput" type="search" placeholder="Търси заглавия, категории или автори..." class="min-w-[220px] flex-1 bg-transparent text-xs text-slate-100 outline-none placeholder:text-slate-500" />
+      <div class="flex items-center gap-3 text-[11px] text-slate-400">
+        <span>Лайвове: <strong id="statLives" class="text-rose-400">0</strong></span>
+        <span>Видеа: <strong id="statVideos" class="text-emerald-300">0</strong></span>
+      </div>
+    </div>
+
+    <!-- PAGE 1: HOME -->
+    <section id="page-home" class="page space-y-6">
+      <div class="glass grid gap-5 rounded-3xl p-6 md:grid-cols-3">
+        <div class="md:col-span-2 space-y-3">
+          <span class="inline-flex items-center gap-2 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Реална синхронизация · onestreamv2
+          </span>
+          <h2 class="text-2xl font-extrabold tracking-tight">Студио за живи излъчвания, видеа и подаръци</h2>
+          <p class="text-xs text-slate-400">Купувайте точки за подкрепа на създателите и изпращайте анимирани подаръци по време на лайв или видео.</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button data-go="studio" class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400">Отвори Студио</button>
+            <button data-go="wallet" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300">Зареди точки</button>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-black/35 p-4 text-xs space-y-2">
+          <div class="font-bold text-amber-300">Сигурност на плащанията</div>
+          <p class="text-slate-400">Вграденият магазин е в тестов режим (симулация). За реални пари свържете Stripe/PayPal webhook, който да начислява точките сървърно.</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-base font-bold">Активни излъчвания</h3>
+          <button data-go="live" class="text-xs text-rose-300 hover:underline">Всички лайвове →</button>
+        </div>
+        <div id="homeLiveGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+
+      <div class="glass rounded-3xl p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-base font-bold">Последни видеа</h3>
+          <button data-go="videos" class="text-xs text-emerald-300 hover:underline">Всички видеа →</button>
+        </div>
+        <div id="homeVideoGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ON AIR -->
+    <section id="page-live" class="page hidden space-y-4">
+      <div class="glass rounded-3xl p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-lg font-bold flex items-center gap-2"><span class="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500"></span> ON AIR Радар</h2>
+          <span id="liveCount" class="text-xs text-slate-400">0 лайва</span>
+        </div>
+        <div id="liveGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: VIDEOS -->
+    <section id="page-videos" class="page hidden space-y-4">
+      <div class="glass rounded-3xl p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-lg font-bold">Каталог видеа</h2>
+          <span id="videoCount" class="text-xs text-slate-400">0 видеа</span>
+        </div>
+        <div id="videoGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: BROADCAST STUDIO -->
+    <section id="page-studio" class="page hidden space-y-4">
+      <div class="glass grid gap-5 rounded-3xl p-5 lg:grid-cols-3">
+        <div class="lg:col-span-2 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="studioDot" class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>
+              <h2 class="text-lg font-bold">Broadcast Studio</h2>
+              <span id="liveTimer" class="rounded-lg bg-black/50 px-2 py-0.5 font-mono text-xs text-slate-300">00:00</span>
+            </div>
+            <span id="studioViewers" class="text-xs text-emerald-300">Зрители: 0</span>
+          </div>
+
+          <div class="relative overflow-hidden rounded-2xl bg-black">
+            <video id="studioPreview" autoplay muted playsinline class="aspect-video w-full object-cover"></video>
+            <div id="studioReactionLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+            <canvas id="audioWave" width="640" height="44" class="absolute bottom-0 left-0 h-11 w-full bg-gradient-to-t from-black/75 to-transparent"></canvas>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <input id="liveTitle" type="text" placeholder="Заглавие на лайва..." class="min-w-[180px] flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm outline-none focus:border-rose-400" />
+            <button id="btnUseCam" type="button" class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold hover:bg-white/10">Камера</button>
+            <button id="btnUseScreen" type="button" class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold hover:bg-white/10">Екран</button>
+            <button id="btnStartLive" type="button" class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400">Пусни Лайв</button>
+            <button id="btnStopLive" type="button" class="hidden rounded-xl bg-slate-700 px-4 py-2 text-xs font-bold text-white hover:bg-slate-600">Спри</button>
+          </div>
+          <p id="studioMsg" class="text-xs text-slate-400"></p>
+        </div>
+
+        <div class="flex h-[410px] flex-col rounded-2xl border border-white/10 bg-black/35 p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Подаръци, реакции и чат</h3>
+            <span id="reactionFeedCount" class="text-[11px] text-amber-300">0 подаръка</span>
+          </div>
+          <div id="studioReactionsLog" class="mb-2 flex flex-wrap gap-1.5 min-h-[28px]"></div>
+          <div id="studioChat" class="flex-1 space-y-2 overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: WALLET & POINTS SHOP -->
+    <section id="page-wallet" class="page hidden space-y-5">
+      <div class="glass rounded-3xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div>
+            <h2 class="text-xl font-bold">Портфейл и Точки</h2>
+            <p class="text-xs text-slate-400">Използвайте точки за подаръци към водещи и автори на видеа.</p>
+          </div>
+          <div class="rounded-2xl border border-amber-400/35 bg-amber-400/15 px-5 py-3 text-right">
+            <div class="text-[11px] text-amber-200">Текущ баланс</div>
+            <div class="text-2xl font-black text-amber-300">🪙 <span id="walletPoints">0</span></div>
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-4 space-y-2">
+            <div class="text-sm font-bold">Стартов пакет</div>
+            <div class="text-2xl font-black text-amber-300">100 т.</div>
+            <div class="text-xs text-slate-400">Тестова цена: 1.99 €</div>
+            <button data-pack="100" data-price="1.99" class="buy-pack mt-2 w-full rounded-xl bg-amber-400 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300">Зареди (Тест)</button>
+          </div>
+          <div class="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4 space-y-2">
+            <div class="text-sm font-bold">Популярен</div>
+            <div class="text-2xl font-black text-emerald-300">500 т.</div>
+            <div class="text-xs text-slate-300">Тестова цена: 8.99 €</div>
+            <button data-pack="500" data-price="8.99" class="buy-pack mt-2 w-full rounded-xl bg-emerald-400 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300">Зареди (Тест)</button>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-4 space-y-2">
+            <div class="text-sm font-bold">Студио пакет</div>
+            <div class="text-2xl font-black text-amber-300">1 200 т.</div>
+            <div class="text-xs text-slate-400">Тестова цена: 19.99 €</div>
+            <button data-pack="1200" data-price="19.99" class="buy-pack mt-2 w-full rounded-xl bg-amber-400 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300">Зареди (Тест)</button>
+          </div>
+          <div class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 space-y-2">
+            <div class="text-sm font-bold">VIP Подкрепа</div>
+            <div class="text-2xl font-black text-rose-300">3 000 т.</div>
+            <div class="text-xs text-slate-400">Тестова цена: 44.99 €</div>
+            <button data-pack="3000" data-price="44.99" class="buy-pack mt-2 w-full rounded-xl bg-rose-500 py-2 text-xs font-bold text-white hover:bg-rose-400">Зареди (Тест)</button>
+          </div>
+        </div>
+
+        <p id="walletMsg" class="text-xs text-emerald-300"></p>
+
+        <div>
+          <h3 class="mb-2 text-sm font-bold">История на транзакциите</h3>
+          <div id="txList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: PROFILE & SETTINGS -->
+    <section id="page-profile" class="page hidden space-y-5">
+      <div class="glass rounded-3xl p-6">
+        <div id="profileLoggedOut" class="text-sm text-slate-400">
+          Влез в акаунта си, за да редактираш профила, снимката, личните данни и предпочитанията си.
+          <button id="profileAuthBtn" class="ml-2 rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950">Вход / Регистрация</button>
+        </div>
+
+        <form id="profileForm" class="hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+            <div class="flex items-center gap-4">
+              <div id="profAvatarWrap" class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl border border-white/15 text-2xl font-black text-slate-950"></div>
+              <div>
+                <h2 id="profHeadingName" class="text-xl font-bold"></h2>
+                <p id="profHeadingEmail" class="text-xs text-slate-400"></p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  <label class="cursor-pointer rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-400/25">
+                    Смени снимка
+                    <input id="profPhotoInput" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button id="btnRemovePhoto" type="button" class="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/10">Махни снимка</button>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="profileSaveMsg" class="text-xs text-emerald-300"></span>
+              <button type="submit" class="rounded-xl bg-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300">Запази промените</button>
+            </div>
+          </div>
+
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-4">
+              <h3 class="text-sm font-bold text-emerald-300">Лични данни</h3>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Име / Никнейм</label>
+                  <input id="pfName" type="text" required class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs outline-none focus:border-emerald-400" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Пол</label>
+                  <select id="pfGender" class="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs outline-none focus:border-emerald-400">
+                    <option value="unspecified">Предпочитам да не посочвам</option>
+                    <option value="male">Мъж</option>
+                    <option value="female">Жена</option>
+                    <option value="nonbinary">Небинарен</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Рождена дата</label>
+                  <input id="pfBirthdate" type="date" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs outline-none focus:border-emerald-400" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Държава / Град</label>
+                  <input id="pfLocation" type="text" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs outline-none focus:border-emerald-400" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Език</label>
+                  <select id="pfLang" class="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs outline-none focus:border-emerald-400">
+                    <option value="bg">Български</option>
+                    <option value="de">Deutsch</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Линк / Социална мрежа</label>
+                  <input id="pfWebsite" type="url" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs outline-none focus:border-emerald-400" />
+                </div>
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] text-slate-400">Биография</label>
+                <textarea id="pfBio" rows="3" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs outline-none focus:border-emerald-400"></textarea>
+              </div>
+            </div>
+
+            <div class="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-4">
+              <h3 class="text-sm font-bold text-emerald-300">Предпочитания за платформата</h3>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Категория по подразбиране</label>
+                  <select id="pfCategory" class="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs outline-none focus:border-emerald-400">
+                    <option>Общи</option><option>Гейминг</option><option>Музика</option><option>Технологии</option><option>Влог</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] text-slate-400">Качество на излъчване</label>
+                  <select id="pfQuality" class="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs outline-none focus:border-emerald-400">
+                    <option value="720p">720p HD</option>
+                    <option value="1080p">1080p Full HD</option>
+                    <option value="auto">Автоматично</option>
+                  </select>
+                </div>
+              </div>
+              <div class="space-y-2 pt-1 text-xs">
+                <label class="flex items-center justify-between rounded-xl border border-white/5 bg-white/5 px-3 py-2"><span>Публичен профил</span><input id="pfPublic" type="checkbox" class="h-4 w-4 accent-emerald-400" /></label>
+                <label class="flex items-center justify-between rounded-xl border border-white/5 bg-white/5 px-3 py-2"><span>Разреши чат на живо</span><input id="pfChat" type="checkbox" class="h-4 w-4 accent-emerald-400" /></label>
+                <label class="flex items-center justify-between rounded-xl border border-white/5 bg-white/5 px-3 py-2"><span>Показвай реакции</span><input id="pfReactions" type="checkbox" class="h-4 w-4 accent-emerald-400" /></label>
+                <label class="flex items-center justify-between rounded-xl border border-white/5 bg-white/5 px-3 py-2"><span>Автоматичен запис от лайв</span><input id="pfAutoRec" type="checkbox" class="h-4 w-4 accent-emerald-400" /></label>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="mb-3 text-sm font-bold">Моите видеа и записи от лайв</h3>
+            <div id="profVideos" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-xl font-bold">Акаунт в OneStream</h3>
+        <button data-close="authModal" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-1">
+        <button id="tabLogin" class="rounded-lg bg-emerald-400 py-2 text-xs font-bold text-slate-950">Вход</button>
+        <button id="tabRegister" class="rounded-lg py-2 text-xs font-semibold text-slate-300">Регистрация</button>
+      </div>
+      <form id="authForm" class="space-y-3">
+        <div id="regNameWrap" class="hidden">
+          <label class="mb-1 block text-xs text-slate-400">Потребителско име</label>
+          <input id="authName" type="text" placeholder="напр. AlexBG" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-slate-400">Имейл</label>
+          <input id="authEmail" type="email" required class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs text-slate-400">Парола</label>
+          <input id="authPass" type="password" required minlength="6" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm outline-none focus:border-emerald-400" />
+        </div>
+        <p id="authError" class="hidden rounded-xl bg-rose-500/15 px-3 py-2 text-xs text-rose-300"></p>
+        <button id="authSubmit" type="submit" class="w-full rounded-xl bg-emerald-400 py-2.5 text-sm font-bold text-slate-950">Влез</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-xl font-bold">Качи видео</h3>
+        <button data-close="uploadModal" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form id="uploadForm" class="space-y-3">
+        <input id="vidTitle" type="text" required placeholder="Заглавие" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm outline-none focus:border-emerald-400" />
+        <select id="vidCat" class="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2.5 text-sm outline-none focus:border-emerald-400">
+          <option>Общи</option><option>Гейминг</option><option>Музика</option><option>Технологии</option><option>Влог</option>
+        </select>
+        <input id="vidUrl" type="url" placeholder="Публичен линк (.mp4 / .webm / YouTube)" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm outline-none focus:border-emerald-400" />
+        <input id="vidFile" type="file" accept="video/*" class="w-full rounded-xl border border-dashed border-white/20 bg-black/30 p-3 text-xs text-slate-300" />
+        <p id="uploadError" class="hidden rounded-xl bg-rose-500/15 px-3 py-2 text-xs text-rose-300"></p>
+        <button type="submit" class="w-full rounded-xl bg-emerald-400 py-2.5 text-sm font-bold text-slate-950">Публикувай</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Player Modal -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4">
+    <div class="glass grid w-full max-w-5xl gap-4 rounded-3xl p-5 md:grid-cols-3">
+      <div class="md:col-span-2">
+        <div class="mb-2 flex items-center justify-between">
+          <div>
+            <h3 id="playerTitle" class="text-lg font-bold"></h3>
+            <p id="playerMeta" class="text-[11px] text-slate-400"></p>
+          </div>
+          <button id="btnClosePlayer" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <div class="relative overflow-hidden rounded-2xl bg-black">
+          <div id="playerContainer" class="aspect-video w-full"></div>
+          <div id="reactionLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+          <div id="giftLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+        </div>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button class="react-btn rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm hover:bg-white/15" data-emoji="🔥">🔥</button>
+            <button class="react-btn rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm hover:bg-white/15" data-emoji="❤️">❤️</button>
+            <button class="react-btn rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm hover:bg-white/15" data-emoji="👏">👏</button>
+            <button class="react-btn rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm hover:bg-white/15" data-emoji="😂">😂</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button class="gift-btn rounded-xl border border-amber-400/35 bg-amber-400/15 px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-400/25" data-gift="Искра" data-icon="✨" data-cost="10">✨ 10</button>
+            <button class="gift-btn rounded-xl border border-emerald-400/35 bg-emerald-400/15 px-2.5 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-400/25" data-gift="Диамант" data-icon="💎" data-cost="50">💎 50</button>
+            <button class="gift-btn rounded-xl border border-rose-400/35 bg-rose-500/20 px-2.5 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/30" data-gift="Ракета" data-icon="🚀" data-cost="150">🚀 150</button>
+            <button class="gift-btn rounded-xl border border-amber-300/50 bg-amber-300/20 px-2.5 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-300/30" data-gift="Корона" data-icon="👑" data-cost="500">👑 500</button>
+          </div>
+        </div>
+        <p id="giftStatus" class="mt-1.5 text-[11px] text-amber-300"></p>
+      </div>
+
+      <div class="flex h-[390px] flex-col rounded-2xl border border-white/10 bg-black/35 p-3">
+        <h4 class="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-300">Чат на живо</h4>
+        <div id="chatMessages" class="flex-1 space-y-2 overflow-y-auto pr-1 text-xs"></div>
+        <form id="chatForm" class="mt-2 flex gap-2">
+          <input id="chatInput" type="text" placeholder="Напиши съобщение..." class="flex-1 rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs outline-none focus:border-emerald-400" />
+          <button class="rounded-xl bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950">➤</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, addDoc, deleteDoc, updateDoc, collection, onSnapshot, serverTimestamp, query, orderBy, runTransaction
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBvMayBIZmHM73y8LNa7c13jWFXf_HPpas",
+      authDomain: "onestreamv2.firebaseapp.com",
+      projectId: "onestreamv2",
+      storageBucket: "onestreamv2.firebasestorage.app",
+      messagingSenderId: "116050818977",
+      appId: "1:116050818977:web:2edce64bef449fa1917de0",
+      measurementId: "G-63BCR2DV5Z"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const appId = "onestreamv2";
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        {
+          urls: [
+            "turn:ВАШИЯТ_TURN_ХОСТ:3478?transport=udp",
+            "turn:ВАШИЯТ_TURN_ХОСТ:3478?transport=tcp",
+            "turns:ВАШИЯТ_TURN_ХОСТ:5349?transport=tcp"
+          ],
+          username: "ПОТРЕБИТЕЛ_ОТ_TURN",
+          credential: "ПАРОЛА_ОТ_TURN"
+        }
+      ],
+      iceTransportPolicy: "all"
+    };
+
+    const openIDB = () => new Promise((res, rej) => {
+      const r = indexedDB.open("OneStreamLocalVideos", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("videos");
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    const saveLocalBlob = async (key, blob) => {
+      const idb = await openIDB();
+      return new Promise((res, rej) => {
+        const tx = idb.transaction("videos", "readwrite");
+        tx.objectStore("videos").put(blob, key);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    };
+    const getLocalBlob = async (key) => {
+      const idb = await openIDB();
+      return new Promise((res, rej) => {
+        const tx = idb.transaction("videos", "readonly");
+        const req = tx.objectStore("videos").get(key);
+        req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
+      });
+    };
+    const deleteLocalBlob = async (key) => {
+      if (!key) return;
+      const idb = await openIDB();
+      return new Promise((res, rej) => {
+        const tx = idb.transaction("videos", "readwrite");
+        tx.objectStore("videos").delete(key);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    };
+
+    function compressPhoto(file, size = 192) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const scale = Math.max(size / img.width, size / img.height);
+          const w = img.width * scale, h = img.height * scale;
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    function renderAvatar(el, photoUrl, name, color = "#00f0b5") {
+      if (photoUrl) {
+        el.style.background = "transparent";
+        el.innerHTML = `<img src="${photoUrl}" alt="${name}" class="h-full w-full object-cover" />`;
+      } else {
+        el.style.background = color || "#00f0b5";
+        el.textContent = (name || "U")[0].toUpperCase();
+      }
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const show = (id) => { $(id).classList.remove("hidden"); $(id).classList.add("flex"); };
+    const hide = (id) => { $(id).classList.add("hidden"); $(id).classList.remove("flex"); };
+
+    let currentUser = null, currentProfile = null, draftPhotoUrl = "", authMode = "login";
+    let allVideos = [], allLives = [];
+    let localStream = null, mediaRecorder = null, recordedChunks = [];
+    let activeLiveDocId = null, liveTimerInt = null, liveSeconds = 0;
+    let audioCtx = null, waveAnim = null;
+    let activeChatUnsub = null, activeReactUnsub = null, activeGiftUnsub = null, activePeerUnsub = null, profileUnsub = null, txUnsub = null;
+    let hostPeerUnsubs = [], hostPeers = new Map(), viewerPc = null;
+    let currentRoomId = null, currentRoomIsLive = false, currentRoomAuthorUid = null;
+    let studioChatUnsub = null, studioReactUnsub = null, studioGiftUnsub = null, seenReactionIds = new Set(), seenGiftIds = new Set(), totalGifts = 0;
+
+    function goPage(name) {
+      document.querySelectorAll(".page").forEach((p) => p.classList.add("hidden"));
+      $(`page-${name}`).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === name));
+      if (name === "profile") renderProfile();
+    }
+    document.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => goPage(b.dataset.page)));
+    document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goPage(b.dataset.go)));
+    document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => hide(b.dataset.close)));
+
+    $("btnOpenAuth").onclick = () => show("authModal");
+    $("profileAuthBtn").onclick = () => show("authModal");
+    $("btnOpenWalletQuick").onclick = () => goPage("wallet");
+    $("btnOpenUpload").onclick = () => (currentUser ? show("uploadModal") : show("authModal"));
+    $("btnLogout").onclick = () => signOut(auth);
+
+    $("tabLogin").onclick = () => { authMode = "login"; $("regNameWrap").classList.add("hidden"); $("authSubmit").textContent = "Влез"; };
+    $("tabRegister").onclick = () => { authMode = "register"; $("regNameWrap").classList.remove("hidden"); $("authSubmit").textContent = "Създай акаунт"; };
+    $("authForm").onsubmit = async (e) => {
+      e.preventDefault();
+      $("authError").classList.add("hidden");
+      const email = $("authEmail").value.trim(), pass = $("authPass").value, name = $("authName").value.trim() || email.split("@")[0];
+      try {
+        if (authMode === "register") {
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          await setDoc(doc(db, "artifacts", appId, "users", cred.user.uid, "profile", "info"), {
+            name, email, color: "#00f0b5", points: 100, photoUrl: "", gender: "unspecified", birthdate: "", location: "", lang: "bg", website: "", bio: "",
+            prefs: { category: "Общи", quality: "auto", publicProfile: true, allowChat: true, allowReactions: true, autoRecord: true },
+            createdAt: serverTimestamp()
+          });
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+        hide("authModal");
+      } catch (err) {
+        $("authError").textContent = err.message;
+        $("authError").classList.remove("hidden");
+      }
+    };
+
+    function syncPointsUI(pts) {
+      const val = Number(pts || 0);
+      $("headerPoints").textContent = val;
+      $("walletPoints").textContent = val;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (profileUnsub) { profileUnsub(); profileUnsub = null; }
+      if (txUnsub) { txUnsub(); txUnsub = null; }
+
+      if (user) {
+        const ref = doc(db, "artifacts", appId, "users", user.uid, "profile", "info");
+        const snap = await getDoc(ref).catch(() => null);
+        currentProfile = snap?.exists() ? snap.data() : { name: user.email.split("@")[0], color: "#00f0b5", points: 0, photoUrl: "", prefs: {} };
+        draftPhotoUrl = currentProfile.photoUrl || "";
+        syncPointsUI(currentProfile.points);
+
+        profileUnsub = onSnapshot(ref, (s) => {
+          if (!s.exists()) return;
+          currentProfile = s.data();
+          syncPointsUI(currentProfile.points);
+          $("userNameLabel").textContent = currentProfile.name;
+          renderAvatar($("userAvatarWrap"), currentProfile.photoUrl, currentProfile.name, currentProfile.color);
+        });
+
+        txUnsub = onSnapshot(query(collection(db, "artifacts", appId, "users", user.uid, "transactions"), orderBy("createdAt", "desc")), (snap) => {
+          $("txList").innerHTML = snap.size ? "" : `<p class="text-slate-500">Няма транзакции.</p>`;
+          snap.forEach((d) => {
+            const t = d.data();
+            const sign = t.delta >= 0 ? "+" : "";
+            const color = t.delta >= 0 ? "text-emerald-300" : "text-rose-300";
+            const row = document.createElement("div");
+            row.className = "flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2";
+            row.innerHTML = `<span>${t.label || t.type}</span><strong class="${color}">${sign}${t.delta} т.</strong>`;
+            $("txList").appendChild(row);
+          });
+        });
+
+        $("btnOpenAuth").classList.add("hidden");
+        $("userChip").classList.remove("hidden"); $("userChip").classList.add("flex");
+        $("userNameLabel").textContent = currentProfile.name;
+        renderAvatar($("userAvatarWrap"), currentProfile.photoUrl, currentProfile.name, currentProfile.color);
+      } else {
+        currentProfile = null; draftPhotoUrl = "";
+        syncPointsUI(0);
+        $("txList").innerHTML = `<p class="text-slate-500">Влез в акаунта си, за да виждаш транзакциите.</p>`;
+        $("btnOpenAuth").classList.remove("hidden");
+        $("userChip").classList.add("hidden"); $("userChip").classList.remove("flex");
+      }
+      renderLists();
+      renderProfile();
+    });
+
+    // Test top-up pack (for real money, replace with server-verified Stripe/PayPal webhook)
+    document.querySelectorAll(".buy-pack").forEach((btn) => {
+      btn.onclick = async () => {
+        if (!currentUser) return show("authModal");
+        const pack = Number(btn.dataset.pack);
+        const price = btn.dataset.price;
+        const userRef = doc(db, "artifacts", appId, "users", currentUser.uid, "profile", "info");
+        await runTransaction(db, async (tx) => {
+          const s = await tx.get(userRef);
+          const cur = Number(s.data()?.points || 0);
+          tx.set(userRef, { points: cur + pack }, { merge: true });
+        });
+        await addDoc(collection(db, "artifacts", appId, "users", currentUser.uid, "transactions"), {
+          type: "topup",
+          label: `Тестово зареждане (${price} €)`,
+          delta: pack,
+          createdAt: serverTimestamp()
+        });
+        $("walletMsg").textContent = `Добавени са +${pack} точки (тестов режим).`;
+      };
+    });
+
+    $("profPhotoInput").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      draftPhotoUrl = await compressPhoto(f);
+      renderAvatar($("profAvatarWrap"), draftPhotoUrl, $("pfName").value || "U", currentProfile?.color);
+    };
+    $("btnRemovePhoto").onclick = () => { draftPhotoUrl = ""; $("profPhotoInput").value = ""; renderAvatar($("profAvatarWrap"), "", $("pfName").value || "U", currentProfile?.color); };
+
+    $("profileForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const prefs = {
+        category: $("pfCategory").value, quality: $("pfQuality").value,
+        publicProfile: $("pfPublic").checked, allowChat: $("pfChat").checked, allowReactions: $("pfReactions").checked, autoRecord: $("pfAutoRec").checked
+      };
+      const payload = {
+        name: $("pfName").value.trim() || currentUser.email.split("@")[0], email: currentUser.email, photoUrl: draftPhotoUrl,
+        gender: $("pfGender").value, birthdate: $("pfBirthdate").value, location: $("pfLocation").value.trim(),
+        lang: $("pfLang").value, website: $("pfWebsite").value.trim(), bio: $("pfBio").value.trim(), prefs, updatedAt: serverTimestamp()
+      };
+      await setDoc(doc(db, "artifacts", appId, "users", currentUser.uid, "profile", "info"), payload, { merge: true });
+      $("profileSaveMsg").textContent = "Запазено!";
+      setTimeout(() => { $("profileSaveMsg").textContent = ""; }, 2500);
+    };
+
+    async function deleteVideo(v) {
+      if (!currentUser || v.uid !== currentUser.uid) return;
+      if (!confirm(`Изтриване на „${v.title}“?`)) return;
+      await deleteDoc(doc(db, "artifacts", appId, "public", "data", "videos", v.id));
+      if (v.localKey) await deleteLocalBlob(v.localKey).catch(() => {});
+    }
+
+    function renderProfile() {
+      if (!currentUser) { $("profileLoggedOut").classList.remove("hidden"); $("profileForm").classList.add("hidden"); return; }
+      $("profileLoggedOut").classList.add("hidden"); $("profileForm").classList.remove("hidden");
+      const p = currentProfile || {}, prefs = p.prefs || {};
+      draftPhotoUrl = p.photoUrl || "";
+      $("profHeadingName").textContent = p.name || "Потребител";
+      $("profHeadingEmail").textContent = currentUser.email;
+      renderAvatar($("profAvatarWrap"), draftPhotoUrl, p.name, p.color);
+      $("pfName").value = p.name || ""; $("pfGender").value = p.gender || "unspecified"; $("pfBirthdate").value = p.birthdate || "";
+      $("pfLocation").value = p.location || ""; $("pfLang").value = p.lang || "bg"; $("pfWebsite").value = p.website || ""; $("pfBio").value = p.bio || "";
+      $("pfCategory").value = prefs.category || "Общи"; $("pfQuality").value = prefs.quality || "auto";
+      $("pfPublic").checked = prefs.publicProfile !== false; $("pfChat").checked = prefs.allowChat !== false;
+      $("pfReactions").checked = prefs.allowReactions !== false; $("pfAutoRec").checked = prefs.autoRecord !== false;
+
+      const mine = allVideos.filter((v) => v.uid === currentUser.uid);
+      const wrap = $("profVideos"); wrap.innerHTML = mine.length ? "" : `<p class="text-xs text-slate-400">Нямаш видеа.</p>`;
+      mine.forEach((v) => {
+        const card = document.createElement("div");
+        card.className = "flex items-start justify-between gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-xs";
+        card.innerHTML = `<button type="button" class="text-left font-semibold hover:text-emerald-300">${v.title}<div class="text-[10px] text-slate-400">${v.category || "Общи"}${v.isLiveRecording ? " · Лайв запис" : ""}</div></button>`;
+        card.firstChild.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.localKey, v.uid);
+        const del = document.createElement("button");
+        del.type = "button"; del.className = "rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] font-semibold text-rose-300"; del.textContent = "Изтрий";
+        del.onclick = () => deleteVideo(v); card.appendChild(del); wrap.appendChild(card);
+      });
+    }
+
+    function spawnEmoji(layerId, emoji, author = "") {
+      const layer = $(layerId); if (!layer) return;
+      const el = document.createElement("div");
+      el.className = "floating-emoji"; el.textContent = emoji; el.style.left = `${12 + Math.random() * 76}%`;
+      layer.appendChild(el); setTimeout(() => el.remove(), 1900);
+      if (layerId === "studioReactionLayer" && author) {
+        const chip = document.createElement("span"); chip.className = "rounded-full bg-white/10 px-2 py-0.5 text-[11px]"; chip.textContent = `${emoji} ${author}`;
+        $("studioReactionsLog").prepend(chip); if ($("studioReactionsLog").children.length > 10) $("studioReactionsLog").lastChild.remove();
+      }
+    }
+
+    function spawnGiftBanner(layerId, g) {
+      const layer = $(layerId); if (!layer) return;
+      const el = document.createElement("div");
+      el.className = "gift-banner rounded-2xl border border-amber-300/50 bg-black/80 px-4 py-2 text-xs font-bold text-amber-200 shadow-xl";
+      el.textContent = `${g.icon} ${g.sender} изпрати ${g.giftName} (${g.cost} т.)`;
+      layer.appendChild(el); setTimeout(() => el.remove(), 2400);
+    }
+
+    function renderLists() {
+      const qText = $("searchInput").value.trim().toLowerCase();
+      const lives = allLives.filter((l) => !qText || (l.title || "").toLowerCase().includes(qText) || (l.author || "").toLowerCase().includes(qText));
+      const videos = allVideos.filter((v) => !qText || (v.title || "").toLowerCase().includes(qText) || (v.author || "").toLowerCase().includes(qText));
+      $("statLives").textContent = allLives.length; $("statVideos").textContent = allVideos.length;
+      $("liveCount").textContent = `${lives.length} лайва`; $("videoCount").textContent = `${videos.length} видеа`;
+
+      const makeLiveCards = (targetId) => {
+        const el = $(targetId); el.innerHTML = lives.length ? "" : `<p class="col-span-full text-xs text-slate-400">Няма активни лайвове.</p>`;
+        lives.forEach((l) => {
+          const card = document.createElement("button");
+          card.className = "rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-left hover:border-rose-400";
+          card.innerHTML = `<div class="text-[11px] font-bold text-rose-300">● НА ЖИВО · ${l.author}</div><div class="mt-1 font-bold">${l.title}</div>`;
+          card.onclick = () => openPlayer(l.id, l.title, "", l.author, true, "", l.uid);
+          el.appendChild(card);
+        });
+      };
+      makeLiveCards("homeLiveGrid"); makeLiveCards("liveGrid");
+
+      const makeVideoCards = (targetId, limit = 0) => {
+        const el = $(targetId); const list = limit ? videos.slice(0, limit) : videos;
+        el.innerHTML = list.length ? "" : `<p class="col-span-full text-xs text-slate-400">Няма видеа.</p>`;
+        list.forEach((v) => {
+          const card = document.createElement("div");
+          card.className = "flex flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-4 hover:border-emerald-400/50";
+          const openBtn = document.createElement("button"); openBtn.className = "text-left";
+          openBtn.innerHTML = `<div class="flex justify-between text-[11px] text-emerald-300"><span>${v.author}</span><span>${v.category || "Общи"}</span></div><div class="mt-1 font-bold">${v.title}</div>${v.isLiveRecording ? `<div class="mt-1 text-[10px] text-rose-300">Запис от лайв</div>` : ""}`;
+          openBtn.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.localKey, v.uid);
+          card.appendChild(openBtn);
+          if (currentUser && v.uid === currentUser.uid) {
+            const del = document.createElement("button"); del.className = "mt-3 self-end rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-300"; del.textContent = "Изтрий";
+            del.onclick = () => deleteVideo(v); card.appendChild(del);
+          }
+          el.appendChild(card);
+        });
+      };
+      makeVideoCards("homeVideoGrid", 3); makeVideoCards("videoGrid");
+    }
+    $("searchInput").oninput = renderLists;
+
+    onSnapshot(query(collection(db, "artifacts", appId, "public", "data", "videos"), orderBy("createdAt", "desc")), (snap) => { allVideos = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderLists(); renderProfile(); });
+    onSnapshot(query(collection(db, "artifacts", appId, "public", "data", "lives"), orderBy("createdAt", "desc")), (snap) => { allLives = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderLists(); });
+
+    $("uploadForm").onsubmit = async (e) => {
+      e.preventDefault(); if (!currentUser) return show("authModal");
+      const title = $("vidTitle").value.trim(), category = $("vidCat").value, url = $("vidUrl").value.trim(), file = $("vidFile").files[0];
+      if (!url && !file) { $("uploadError").textContent = "Добави линк или файл."; $("uploadError").classList.remove("hidden"); return; }
+      let localKey = ""; if (file) { localKey = `vid_${Date.now()}`; await saveLocalBlob(localKey, file); }
+      await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
+        title, category, url: file ? "" : url, localKey, isLiveRecording: false, author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
+      });
+      $("uploadForm").reset(); hide("uploadModal"); goPage("videos");
+    };
+
+    function startVisualizer(stream) {
+      if (audioCtx) audioCtx.close().catch(() => {});
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const analyser = audioCtx.createAnalyser(); analyser.fftSize = 64;
+      audioCtx.createMediaStreamSource(stream).connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount); const ctx = $("audioWave").getContext("2d");
+      const draw = () => { waveAnim = requestAnimationFrame(draw); analyser.getByteFrequencyData(data); ctx.clearRect(0, 0, 640, 44); data.forEach((v, i) => { ctx.fillStyle = "rgba(0,240,181,0.85)"; ctx.fillRect(i * (640 / data.length), 44 - (v / 255) * 44, 7, (v / 255) * 44); }); };
+      draw();
+    }
+
+    async function pickMedia(screen = false) {
+      if (localStream) localStream.getTracks().forEach((t) => t.stop());
+      localStream = screen ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }) : await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+      $("studioPreview").srcObject = localStream; if (localStream.getAudioTracks().length) startVisualizer(localStream);
+    }
+    $("btnUseCam").onclick = () => pickMedia(false).catch((e) => { $("studioMsg").textContent = e.message; });
+    $("btnUseScreen").onclick = () => pickMedia(true).catch((e) => { $("studioMsg").textContent = e.message; });
+
+    function attachHostListeners(liveId) {
+      seenReactionIds.clear(); seenGiftIds.clear(); totalGifts = 0;
+      studioReactUnsub = onSnapshot(collection(db, "artifacts", appId, "public", "data", "lives", liveId, "reactions"), (snap) => {
+        snap.docChanges().forEach((chg) => {
+          if (chg.type === "added" && !seenReactionIds.has(chg.doc.id)) {
+            seenReactionIds.add(chg.doc.id); const d = chg.doc.data();
+            spawnEmoji("studioReactionLayer", d.emoji || "🔥", d.author || "Зрител");
+          }
+        });
+      });
+      studioGiftUnsub = onSnapshot(collection(db, "artifacts", appId, "public", "data", "lives", liveId, "gifts"), (snap) => {
+        snap.docChanges().forEach((chg) => {
+          if (chg.type === "added" && !seenGiftIds.has(chg.doc.id)) {
+            seenGiftIds.add(chg.doc.id); totalGifts++; $("reactionFeedCount").textContent = `${totalGifts} подаръка`;
+            const g = chg.doc.data(); spawnGiftBanner("studioReactionLayer", g);
+          }
+        });
+      });
+      studioChatUnsub = onSnapshot(query(collection(db, "artifacts", appId, "public", "data", `chat_${liveId}`), orderBy("createdAt", "asc")), (snap) => {
+        $("studioChat").innerHTML = ""; snap.forEach((m) => { const d = m.data(); const row = document.createElement("div"); row.className = "rounded-lg bg-white/5 px-2.5 py-1.5"; row.innerHTML = `<span class="font-bold text-emerald-300">${d.author}:</span> ${d.text}`; $("studioChat").appendChild(row); });
+      });
+      activePeerUnsub = onSnapshot(collection(db, "artifacts", appId, "public", "data", "lives", liveId, "peers"), async (snap) => {
+        $("studioViewers").textContent = `Зрители: ${snap.size}`;
+        for (const chg of snap.docChanges()) {
+          if (chg.type !== "added") continue;
+          const peerId = chg.doc.id, peerData = chg.doc.data();
+          if (!peerData.offer || hostPeers.has(peerId)) continue;
+          const pc = new RTCPeerConnection(rtcConfig); hostPeers.set(peerId, pc);
+          localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
+          const peerDocRef = doc(db, "artifacts", appId, "public", "data", "lives", liveId, "peers", peerId);
+          pc.onicecandidate = (ev) => { if (ev.candidate) addDoc(collection(peerDocRef, "hostIce"), ev.candidate.toJSON()); };
+          await pc.setRemoteDescription(new RTCSessionDescription(peerData.offer));
+          const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+          await updateDoc(peerDocRef, { answer: { type: answer.type, sdp: answer.sdp } });
+          hostPeerUnsubs.push(onSnapshot(collection(peerDocRef, "viewerIce"), (iceSnap) => iceSnap.docChanges().forEach((ic) => ic.type === "added" && pc.addIceCandidate(new RTCIceCandidate(ic.doc.data())).catch(() => {}))));
+        }
+      });
+    }
+
+    $("btnStartLive").onclick = async () => {
+      if (!currentUser) return show("authModal");
+      if (!localStream) await pickMedia(false);
+      const docRef = await addDoc(collection(db, "artifacts", appId, "public", "data", "lives"), {
+        title: $("liveTitle").value.trim() || "Лайв излъчване", author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
+      });
+      activeLiveDocId = docRef.id; attachHostListeners(activeLiveDocId);
+      recordedChunks = [];
+      if (currentProfile?.prefs?.autoRecord !== false) { try { mediaRecorder = new MediaRecorder(localStream); mediaRecorder.ondataavailable = (e) => e.data.size && recordedChunks.push(e.data); mediaRecorder.start(); } catch {} }
+      liveSeconds = 0; $("studioDot").className = "h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500";
+      liveTimerInt = setInterval(() => { liveSeconds++; $("liveTimer").textContent = `${String(Math.floor(liveSeconds / 60)).padStart(2, "0")}:${String(liveSeconds % 60).padStart(2, "0")}`; }, 1000);
+      $("btnStartLive").classList.add("hidden"); $("btnStopLive").classList.remove("hidden");
+    };
+
+    async function stopLive() {
+      clearInterval(liveTimerInt); if (waveAnim) cancelAnimationFrame(waveAnim); if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+      [studioChatUnsub, studioReactUnsub, studioGiftUnsub, activePeerUnsub, ...hostPeerUnsubs].forEach((fn) => fn && fn());
+      studioChatUnsub = studioReactUnsub = studioGiftUnsub = activePeerUnsub = null; hostPeerUnsubs = [];
+      hostPeers.forEach((pc) => pc.close()); hostPeers.clear();
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        await new Promise((r) => { mediaRecorder.onstop = r; mediaRecorder.stop(); });
+        if (recordedChunks.length && currentUser) {
+          const localKey = `rec_${Date.now()}`; await saveLocalBlob(localKey, new Blob(recordedChunks, { type: "video/webm" }));
+          await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
+            title: `${$("liveTitle").value.trim() || "Лайв"} (Запис)`, category: currentProfile?.prefs?.category || "Общи", url: "", localKey, isLiveRecording: true, author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
+          });
+        }
+      }
+      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+      $("studioPreview").srcObject = null;
+      if (activeLiveDocId) { await deleteDoc(doc(db, "artifacts", appId, "public", "data", "lives", activeLiveDocId)).catch(() => {}); activeLiveDocId = null; }
+      $("studioDot").className = "h-2.5 w-2.5 rounded-full bg-slate-500";
+      $("btnStartLive").classList.remove("hidden"); $("btnStopLive").classList.add("hidden");
+    }
+    $("btnStopLive").onclick = stopLive;
+
+    async function openPlayer(id, title, url, author, isLive = false, localKey = "", authorUid = "") {
+      currentRoomId = id; currentRoomIsLive = isLive; currentRoomAuthorUid = authorUid;
+      $("giftStatus").textContent = "";
+      $("playerTitle").textContent = title;
+      $("playerMeta").textContent = `${isLive ? "● НА ЖИВО · " : ""}${author}`;
+      const container = $("playerContainer");
+      if (viewerPc) { viewerPc.close(); viewerPc = null; }
+      if (activeReactUnsub) { activeReactUnsub(); activeReactUnsub = null; }
+      if (activeGiftUnsub) { activeGiftUnsub(); activeGiftUnsub = null; }
+
+      if (isLive) {
+        container.innerHTML = `<video id="remoteVideo" autoplay playsinline controls class="h-full w-full object-cover bg-black"></video>`;
+        const pc = new RTCPeerConnection(rtcConfig); viewerPc = pc;
+        pc.ontrack = (ev) => { const v = $("remoteVideo"); if (v && ev.streams[0]) { v.srcObject = ev.streams[0]; v.play().catch(() => {}); } };
+        const peerRef = doc(collection(db, "artifacts", appId, "public", "data", "lives", id, "peers"));
+        const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+        await pc.setLocalDescription(offer); await setDoc(peerRef, { offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp() });
+        pc.onicecandidate = (ev) => { if (ev.candidate) addDoc(collection(peerRef, "viewerIce"), ev.candidate.toJSON()); };
+        onSnapshot(collection(peerRef, "hostIce"), (s) => s.docChanges().forEach((c) => c.type === "added" && pc.addIceCandidate(new RTCIceCandidate(c.doc.data())).catch(() => {})));
+        onSnapshot(peerRef, async (snap) => { const d = snap.data(); if (d?.answer && !pc.currentRemoteDescription) await pc.setRemoteDescription(new RTCSessionDescription(d.answer)).catch(() => {}); });
+        activeReactUnsub = onSnapshot(collection(db, "artifacts", appId, "public", "data", "lives", id, "reactions"), (snap) => snap.docChanges().forEach((c) => c.type === "added" && spawnEmoji("reactionLayer", c.doc.data().emoji || "🔥")));
+        activeGiftUnsub = onSnapshot(collection(db, "artifacts", appId, "public", "data", "lives", id, "gifts"), (snap) => snap.docChanges().forEach((c) => c.type === "added" && spawnGiftBanner("giftLayer", c.doc.data())));
+      } else if (localKey) {
+        const blob = await getLocalBlob(localKey);
+        container.innerHTML = blob ? `<video class="h-full w-full" src="${URL.createObjectURL(blob)}" controls playsinline autoplay></video>` : `<div class="flex h-full items-center justify-center p-6 text-center text-xs text-amber-300">Локален запис за устройството, от което е качен.</div>`;
+      } else {
+        const yt = (url || "").match(/(?:youtu\.be\/|youtube\.com\/watch\?v=|youtube\.com\/embed\/)([\w-]{11})/);
+        container.innerHTML = yt ? `<iframe class="h-full w-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&playsinline=1" allowfullscreen></iframe>` : `<video class="h-full w-full" src="${url}" controls playsinline autoplay></video>`;
+      }
+
+      show("playerModal");
+      if (activeChatUnsub) activeChatUnsub();
+      activeChatUnsub = onSnapshot(query(collection(db, "artifacts", appId, "public", "data", `chat_${id}`), orderBy("createdAt", "asc")), (snap) => {
+        $("chatMessages").innerHTML = snap.size ? "" : `<p class="text-slate-500">Няма съобщения.</p>`;
+        snap.forEach((m) => { const d = m.data(); const row = document.createElement("div"); row.className = "rounded-lg bg-white/5 px-2.5 py-1.5"; row.innerHTML = `<span class="font-bold text-emerald-300">${d.author}:</span> ${d.text}`; $("chatMessages").appendChild(row); });
+        $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+      });
+
+      $("chatForm").onsubmit = async (e) => {
+        e.preventDefault(); if (!currentUser) return show("authModal");
+        const text = $("chatInput").value.trim(); if (!text) return;
+        await addDoc(collection(db, "artifacts", appId, "public", "data", `chat_${id}`), { author: currentProfile?.name || "Потребител", text, createdAt: serverTimestamp() });
+        $("chatInput").value = "";
+      };
+    }
+
+    document.querySelectorAll(".react-btn").forEach((btn) => {
+      btn.onclick = async () => {
+        const emoji = btn.dataset.emoji; spawnEmoji("reactionLayer", emoji);
+        if (currentRoomIsLive && currentRoomId) {
+          await addDoc(collection(db, "artifacts", appId, "public", "data", "lives", currentRoomId, "reactions"), { emoji, author: currentProfile?.name || "Зрител", createdAt: serverTimestamp() }).catch(() => {});
+        }
+      };
+    });
+
+    document.querySelectorAll(".gift-btn").forEach((btn) => {
+      btn.onclick = async () => {
+        if (!currentUser) return show("authModal");
+        const cost = Number(btn.dataset.cost), giftName = btn.dataset.gift, icon = btn.dataset.icon;
+        const senderRef = doc(db, "artifacts", appId, "users", currentUser.uid, "profile", "info");
+        const receiverRef = currentRoomAuthorUid && currentRoomAuthorUid !== currentUser.uid
+          ? doc(db, "artifacts", appId, "users", currentRoomAuthorUid, "profile", "info") : null;
+
+        try {
+          await runTransaction(db, async (tx) => {
+            const sSnap = await tx.get(senderRef);
+            const curPts = Number(sSnap.data()?.points || 0);
+            if (curPts < cost) throw new Error("NOT_ENOUGH");
+            tx.set(senderRef, { points: curPts - cost }, { merge: true });
+            if (receiverRef) {
+              const rSnap = await tx.get(receiverRef);
+              const rPts = Number(rSnap.data()?.points || 0);
+              tx.set(receiverRef, { points: rPts + cost }, { merge: true });
+            }
+          });
+        } catch (err) {
+          $("giftStatus").textContent = err.message === "NOT_ENOUGH" ? "Нямаш достатъчно точки. Зареди от страница „Точки“." : err.message;
+          return;
+        }
+
+        const senderName = currentProfile?.name || "Зрител";
+        if (currentRoomIsLive && currentRoomId) {
+          await addDoc(collection(db, "artifacts", appId, "public", "data", "lives", currentRoomId, "gifts"), {
+            giftName, icon, cost, sender: senderName, createdAt: serverTimestamp()
+          });
+        } else {
+          spawnGiftBanner("giftLayer", { giftName, icon, cost, sender: senderName });
+        }
+        await addDoc(collection(db, "artifacts", appId, "public", "data", `chat_${currentRoomId}`), {
+          author: "🎁 Подарък", text: `${senderName} изпрати ${icon} ${giftName} (${cost} т.)`, createdAt: serverTimestamp()
+        });
+        await addDoc(collection(db, "artifacts", appId, "users", currentUser.uid, "transactions"), {
+          type: "gift_sent", label: `Подарък ${giftName}`, delta: -cost, createdAt: serverTimestamp()
+        });
+        $("giftStatus").textContent = `Изпратихте ${icon} ${giftName} (-${cost} т.).`;
+      };
+    });
+
+    $("btnClosePlayer").onclick = () => {
+      $("playerContainer").innerHTML = "";
+      if (viewerPc) { viewerPc.close(); viewerPc = null; }
+      if (activeChatUnsub) { activeChatUnsub(); activeChatUnsub = null; }
+      if (activeReactUnsub) { activeReactUnsub(); activeReactUnsub = null; }
+      if (activeGiftUnsub) { activeGiftUnsub(); activeGiftUnsub = null; }
+      currentRoomId = null; currentRoomIsLive = false; currentRoomAuthorUid = null;
+      hide("playerModal");
+    };
+  </script>
+</body>
+</html>
