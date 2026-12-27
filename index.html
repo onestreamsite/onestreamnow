@@ -70,7 +70,7 @@
         <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/15 font-black text-emerald-300">OS</div>
         <div>
           <h1 class="text-base font-bold leading-tight">OneStream</h1>
-          <p class="text-[11px] text-slate-400">onestreamv2 · Cloud Studio</p>
+          <p class="text-[11px] text-slate-400">onestreamv2 · Cloudinary Studio</p>
         </div>
       </div>
 
@@ -81,6 +81,7 @@
         <button data-page="studio" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">Студио</button>
         <button data-page="wallet" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/10">Точки</button>
         <button data-page="profile" class="nav-btn rounded-xl border border-transparent px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/5">Профил</button>
+        <button id="navAdmin" data-page="admin" class="nav-btn hidden rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-400/20">Админ</button>
       </nav>
 
       <div class="flex items-center gap-2">
@@ -113,10 +114,10 @@
       <div class="glass grid gap-5 rounded-3xl p-6 md:grid-cols-3">
         <div class="md:col-span-2 space-y-3">
           <span class="inline-flex items-center gap-2 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-semibold text-emerald-300">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Облачно съхранение · onestreamv2
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Cloudinary облак · onestreamv2
           </span>
           <h2 class="text-2xl font-extrabold tracking-tight">Студио за живи излъчвания, видеа и подаръци</h2>
-          <p class="text-xs text-slate-400">Качените видеа и записите от лайв се пазят в Firebase Storage, за да се отварят от всяко устройство. Реакциите и подаръците се синхронизират в реално време.</p>
+          <p class="text-xs text-slate-400">Качените видеа и записите от лайв се качват в Cloudinary, за да се отварят и на iPhone и други устройства. Реакциите и подаръците се синхронизират в реално време.</p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button data-go="studio" class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400">Отвори Студио</button>
             <button data-go="wallet" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300">Зареди точки</button>
@@ -272,6 +273,7 @@
               <div>
                 <h2 id="profHeadingName" class="text-xl font-bold"></h2>
                 <p id="profHeadingEmail" class="text-xs text-slate-400"></p>
+                <p class="mt-0.5 text-[10px] font-mono text-slate-500">UID: <span id="profUidLabel"></span></p>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                   <label class="cursor-pointer rounded-xl border border-emerald-400/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-400/25">
                     Смени снимка
@@ -365,6 +367,34 @@
         </form>
       </div>
     </section>
+
+    <!-- PAGE 7: ADMIN PANEL -->
+    <section id="page-admin" class="page hidden space-y-5">
+      <div class="glass rounded-3xl p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-amber-300">Админ панел — Модерация</h2>
+            <p class="text-xs text-slate-400">Управление на всички видеа, активни лайвове и рестрикции за водещи.</p>
+          </div>
+          <span class="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">Admin режим активен</span>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-rose-300">Активни лайвове и рестрикции на хост</h3>
+          <div id="adminLivesList" class="grid gap-3 md:grid-cols-2"></div>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-amber-300">Потребители с активни рестрикции</h3>
+          <div id="adminRestrictionsList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-emerald-300">Всички видеа (модерация)</h3>
+          <div id="adminVideosList" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Auth Modal -->
@@ -401,7 +431,7 @@
   <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
     <div class="glass w-full max-w-md rounded-3xl p-6">
       <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-xl font-bold">Качи видео в облака</h3>
+        <h3 class="text-xl font-bold">Качи видео в Cloudinary</h3>
         <button data-close="uploadModal" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <form id="uploadForm" class="space-y-3">
@@ -472,9 +502,6 @@
     import {
       getFirestore, doc, setDoc, getDoc, addDoc, deleteDoc, updateDoc, collection, onSnapshot, serverTimestamp, query, orderBy, runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import {
-      getStorage, ref, uploadBytes, getDownloadURL, deleteObject
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBvMayBIZmHM73y8LNa7c13jWFXf_HPpas",
@@ -490,8 +517,11 @@
     isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const storage = getStorage(app);
     const appId = "onestreamv2";
+
+    // Cloudinary Unsigned Upload config
+    const CLOUDINARY_CLOUD_NAME = "hlszxskt";
+    const CLOUDINARY_UPLOAD_PRESET = "Onestream";
 
     // Попълнете реалния си TURN сървър за надежден mobile-to-mobile WebRTC през мобилни данни
     const turnHost = "";
@@ -512,12 +542,19 @@
     const rtcConfig = { iceServers, iceCandidatePoolSize: 10, iceTransportPolicy: "all" };
 
     async function uploadVideoToCloud(blobOrFile, uid, prefix = "vid") {
-      const ext = blobOrFile.type?.includes("mp4") ? "mp4" : "webm";
-      const storagePath = `artifacts/${appId}/videos/${uid}/${prefix}_${Date.now()}.${ext}`;
-      const storageRef = ref(storage, storagePath);
-      await uploadBytes(storageRef, blobOrFile, { contentType: blobOrFile.type || `video/${ext}` });
-      const url = await getDownloadURL(storageRef);
-      return { url, storagePath };
+      const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`;
+      const formData = new FormData();
+      formData.append("file", blobOrFile);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+      formData.append("folder", `onestreamv2/videos/${uid}`);
+      formData.append("context", `prefix=${prefix}`);
+
+      const res = await fetch(endpoint, { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok || !data.secure_url) {
+        throw new Error(data.error?.message || "Cloudinary upload failed");
+      }
+      return { url: data.secure_url, publicId: data.public_id, provider: "cloudinary" };
     }
 
     function compressPhoto(file, size = 192) {
@@ -554,6 +591,7 @@
     const hide = (id) => { $(id).classList.add("hidden"); $(id).classList.remove("flex"); };
 
     let currentUser = null, currentProfile = null, draftPhotoUrl = "", authMode = "login";
+    let isAdmin = false, allRestrictions = [];
     let allVideos = [], allLives = [];
     let localStream = null, mediaRecorder = null, recordedChunks = [];
     let activeLiveDocId = null, liveTimerInt = null, liveSeconds = 0;
@@ -563,11 +601,162 @@
     let currentRoomId = null, currentRoomIsLive = false, currentRoomAuthorUid = null;
     let studioChatUnsub = null, studioReactUnsub = null, studioGiftUnsub = null, seenReactionIds = new Set(), seenGiftIds = new Set(), totalGifts = 0;
 
+    function getActiveRestriction(uid) {
+      if (!uid) return null;
+      const r = allRestrictions.find((x) => x.id === uid);
+      if (!r) return null;
+      if (r.permanent) return r;
+      if (r.until && r.until > Date.now()) return r;
+      return null;
+    }
+
+    function updateHostRestrictionBanner() {
+      const btn = $("btnStartLive");
+      if (!btn) return;
+      if (!currentUser) {
+        btn.disabled = false;
+        btn.classList.remove("opacity-50", "cursor-not-allowed");
+        return;
+      }
+      const r = getActiveRestriction(currentUser.uid);
+      if (r) {
+        btn.disabled = true;
+        btn.classList.add("opacity-50", "cursor-not-allowed");
+        const untilTxt = r.permanent ? "постоянно" : `до ${new Date(r.until).toLocaleString("bg-BG")}`;
+        $("studioMsg").textContent = `Имаш рестрикция за лайв (${untilTxt}). Причина: ${r.reason || "Нарушение на правилата"}.`;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove("opacity-50", "cursor-not-allowed");
+      }
+    }
+
+    async function checkAdminRole(uid) {
+      if (!uid) {
+        isAdmin = false;
+        $("navAdmin").classList.add("hidden");
+        return;
+      }
+      const snap = await getDoc(doc(db, "artifacts", appId, "admins", uid)).catch((err) => {
+        console.warn("Admin check error:", err.message);
+        return null;
+      });
+      isAdmin = Boolean(snap?.exists() && snap.data()?.active !== false);
+      $("navAdmin").classList.toggle("hidden", !isAdmin);
+      if (!isAdmin && !$("page-admin").classList.contains("hidden")) goPage("home");
+      renderLists();
+      renderAdminPanel();
+    }
+
+    async function applyHostRestriction(targetUid, authorName, liveId = "", hours = 24, reason = "Нарушение на правилата за лайв") {
+      if (!isAdmin || !targetUid) return;
+      const permanent = hours === 0;
+      const until = permanent ? null : Date.now() + hours * 3600 * 1000;
+      await setDoc(doc(db, "artifacts", appId, "public", "data", "restrictions", targetUid), {
+        uid: targetUid,
+        author: authorName || "Водещ",
+        reason,
+        permanent,
+        until,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      if (liveId) {
+        await deleteDoc(doc(db, "artifacts", appId, "public", "data", "lives", liveId)).catch(() => {});
+      }
+    }
+
+    async function removeRestriction(targetUid) {
+      if (!isAdmin || !targetUid) return;
+      await deleteDoc(doc(db, "artifacts", appId, "public", "data", "restrictions", targetUid));
+    }
+
+    async function adminDeleteVideo(v) {
+      if (!isAdmin) return;
+      if (!confirm(`Админ изтриване на „${v.title}“ (${v.author})?`)) return;
+      await deleteDoc(doc(db, "artifacts", appId, "public", "data", "videos", v.id));
+    }
+
+    function renderAdminPanel() {
+      if (!isAdmin) return;
+
+      const livesWrap = $("adminLivesList");
+      livesWrap.innerHTML = allLives.length ? "" : `<p class="text-xs text-slate-400">Няма активни лайвове.</p>`;
+      allLives.forEach((l) => {
+        const box = document.createElement("div");
+        box.className = "rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 space-y-2 text-xs";
+        box.innerHTML = `<div class="font-bold text-rose-200">${l.title}</div><div class="text-slate-300">Водещ: ${l.author}</div><div class="font-mono text-[10px] text-slate-400">${l.uid}</div>`;
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap gap-2 pt-1";
+
+        const stopBtn = document.createElement("button");
+        stopBtn.className = "rounded-lg bg-slate-800 px-2.5 py-1 font-semibold text-white hover:bg-slate-700";
+        stopBtn.textContent = "Спри лайва";
+        stopBtn.onclick = () => deleteDoc(doc(db, "artifacts", appId, "public", "data", "lives", l.id));
+
+        const ban24Btn = document.createElement("button");
+        ban24Btn.className = "rounded-lg bg-amber-400 px-2.5 py-1 font-bold text-slate-950";
+        ban24Btn.textContent = "Блок 24ч";
+        ban24Btn.onclick = () => {
+          const reason = prompt("Причина за рестрикция (24ч):", "Нарушение на правилата за лайв") || "Нарушение на правилата за лайв";
+          applyHostRestriction(l.uid, l.author, l.id, 24, reason);
+        };
+
+        const permBtn = document.createElement("button");
+        permBtn.className = "rounded-lg bg-rose-500 px-2.5 py-1 font-bold text-white";
+        permBtn.textContent = "Перманентен блок";
+        permBtn.onclick = () => {
+          const reason = prompt("Причина за постоянен блок:", "Тежко нарушение на правилата") || "Тежко нарушение на правилата";
+          applyHostRestriction(l.uid, l.author, l.id, 0, reason);
+        };
+
+        row.append(stopBtn, ban24Btn, permBtn);
+        box.appendChild(row);
+        livesWrap.appendChild(box);
+      });
+
+      const restWrap = $("adminRestrictionsList");
+      const activeR = allRestrictions.filter((r) => r.permanent || (r.until && r.until > Date.now()));
+      restWrap.innerHTML = activeR.length ? "" : `<p class="text-slate-500">Няма активни рестрикции.</p>`;
+      activeR.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2";
+        const exp = r.permanent ? "Постоянно" : `До ${new Date(r.until).toLocaleString("bg-BG")}`;
+        row.innerHTML = `<div><strong>${r.author || r.uid}</strong> · <span class="text-amber-200">${exp}</span> — ${r.reason || ""}</div>`;
+        const unban = document.createElement("button");
+        unban.className = "rounded-lg bg-emerald-400 px-2.5 py-1 font-bold text-slate-950";
+        unban.textContent = "Свали";
+        unban.onclick = () => removeRestriction(r.id);
+        row.appendChild(unban);
+        restWrap.appendChild(row);
+      });
+
+      const vidWrap = $("adminVideosList");
+      vidWrap.innerHTML = allVideos.length ? "" : `<p class="text-xs text-slate-400">Няма видеа.</p>`;
+      allVideos.forEach((v) => {
+        const card = document.createElement("div");
+        card.className = "flex flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-3 text-xs";
+        card.innerHTML = `<div><div class="font-bold">${v.title}</div><div class="text-[11px] text-slate-400">${v.author} · ${v.category || "Общи"}</div></div>`;
+        const actions = document.createElement("div");
+        actions.className = "mt-3 flex gap-2";
+        const playBtn = document.createElement("button");
+        playBtn.className = "rounded-lg bg-white/10 px-2.5 py-1 font-semibold hover:bg-white/20";
+        playBtn.textContent = "Гледай";
+        playBtn.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.uid);
+        const delBtn = document.createElement("button");
+        delBtn.className = "rounded-lg bg-rose-500/25 px-2.5 py-1 font-semibold text-rose-200 hover:bg-rose-500/40";
+        delBtn.textContent = "Изтрий";
+        delBtn.onclick = () => adminDeleteVideo(v);
+        actions.append(playBtn, delBtn);
+        card.appendChild(actions);
+        vidWrap.appendChild(card);
+      });
+    }
+
     function goPage(name) {
       document.querySelectorAll(".page").forEach((p) => p.classList.add("hidden"));
       $(`page-${name}`).classList.remove("hidden");
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === name));
       if (name === "profile") renderProfile();
+      if (name === "admin") renderAdminPanel();
     }
     document.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => goPage(b.dataset.page)));
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goPage(b.dataset.go)));
@@ -646,13 +835,16 @@
         $("userChip").classList.remove("hidden"); $("userChip").classList.add("flex");
         $("userNameLabel").textContent = currentProfile.name;
         renderAvatar($("userAvatarWrap"), currentProfile.photoUrl, currentProfile.name, currentProfile.color);
+        await checkAdminRole(user.uid);
       } else {
         currentProfile = null; draftPhotoUrl = "";
         syncPointsUI(0);
         $("txList").innerHTML = `<p class="text-slate-500">Влез в акаунта си, за да виждаш транзакциите.</p>`;
         $("btnOpenAuth").classList.remove("hidden");
         $("userChip").classList.add("hidden"); $("userChip").classList.remove("flex");
+        await checkAdminRole(null);
       }
+      updateHostRestrictionBanner();
       renderLists();
       renderProfile();
     });
@@ -700,10 +892,9 @@
     };
 
     async function deleteVideo(v) {
-      if (!currentUser || v.uid !== currentUser.uid) return;
+      if (!currentUser || (v.uid !== currentUser.uid && !isAdmin)) return;
       if (!confirm(`Изтриване на „${v.title}“?`)) return;
       await deleteDoc(doc(db, "artifacts", appId, "public", "data", "videos", v.id));
-      if (v.storagePath) await deleteObject(ref(storage, v.storagePath)).catch(() => {});
     }
 
     function renderProfile() {
@@ -713,6 +904,7 @@
       draftPhotoUrl = p.photoUrl || "";
       $("profHeadingName").textContent = p.name || "Потребител";
       $("profHeadingEmail").textContent = currentUser.email;
+      $("profUidLabel").textContent = currentUser.uid;
       renderAvatar($("profAvatarWrap"), draftPhotoUrl, p.name, p.color);
       $("pfName").value = p.name || ""; $("pfGender").value = p.gender || "unspecified"; $("pfBirthdate").value = p.birthdate || "";
       $("pfLocation").value = p.location || ""; $("pfLang").value = p.lang || "bg"; $("pfWebsite").value = p.website || ""; $("pfBio").value = p.bio || "";
@@ -754,9 +946,11 @@
 
     function renderLists() {
       const qText = $("searchInput").value.trim().toLowerCase();
-      const lives = allLives.filter((l) => !qText || (l.title || "").toLowerCase().includes(qText) || (l.author || "").toLowerCase().includes(qText));
+      const lives = allLives
+        .filter((l) => isAdmin || !getActiveRestriction(l.uid))
+        .filter((l) => !qText || (l.title || "").toLowerCase().includes(qText) || (l.author || "").toLowerCase().includes(qText));
       const videos = allVideos.filter((v) => !qText || (v.title || "").toLowerCase().includes(qText) || (v.author || "").toLowerCase().includes(qText));
-      $("statLives").textContent = allLives.length; $("statVideos").textContent = allVideos.length;
+      $("statLives").textContent = lives.length; $("statVideos").textContent = allVideos.length;
       $("liveCount").textContent = `${lives.length} лайва`; $("videoCount").textContent = `${videos.length} видеа`;
 
       const makeLiveCards = (targetId) => {
@@ -781,7 +975,7 @@
           openBtn.innerHTML = `<div class="flex justify-between text-[11px] text-emerald-300"><span>${v.author}</span><span>${v.category || "Общи"}</span></div><div class="mt-1 font-bold">${v.title}</div>${v.isLiveRecording ? `<div class="mt-1 text-[10px] text-rose-300">Запис от лайв</div>` : ""}`;
           openBtn.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.uid);
           card.appendChild(openBtn);
-          if (currentUser && v.uid === currentUser.uid) {
+          if (currentUser && (v.uid === currentUser.uid || isAdmin)) {
             const del = document.createElement("button"); del.className = "mt-3 self-end rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-300"; del.textContent = "Изтрий";
             del.onclick = () => deleteVideo(v); card.appendChild(del);
           }
@@ -792,8 +986,14 @@
     }
     $("searchInput").oninput = renderLists;
 
-    onSnapshot(query(collection(db, "artifacts", appId, "public", "data", "videos"), orderBy("createdAt", "desc")), (snap) => { allVideos = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderLists(); renderProfile(); });
-    onSnapshot(query(collection(db, "artifacts", appId, "public", "data", "lives"), orderBy("createdAt", "desc")), (snap) => { allLives = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderLists(); });
+    onSnapshot(collection(db, "artifacts", appId, "public", "data", "restrictions"), (snap) => {
+      allRestrictions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderLists();
+      renderAdminPanel();
+      updateHostRestrictionBanner();
+    });
+    onSnapshot(query(collection(db, "artifacts", appId, "public", "data", "videos"), orderBy("createdAt", "desc")), (snap) => { allVideos = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderLists(); renderProfile(); renderAdminPanel(); });
+    onSnapshot(query(collection(db, "artifacts", appId, "public", "data", "lives"), orderBy("createdAt", "desc")), (snap) => { allLives = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderLists(); renderAdminPanel(); });
 
     $("uploadForm").onsubmit = async (e) => {
       e.preventDefault(); if (!currentUser) return show("authModal");
@@ -801,16 +1001,15 @@
       const title = $("vidTitle").value.trim(), category = $("vidCat").value, url = $("vidUrl").value.trim(), file = $("vidFile").files[0];
       if (!url && !file) { $("uploadError").textContent = "Добави линк или файл."; $("uploadError").classList.remove("hidden"); return; }
 
-      const btn = $("uploadSubmit"); btn.disabled = true; btn.textContent = "Качване в облака...";
+      const btn = $("uploadSubmit"); btn.disabled = true; btn.textContent = "Качване в Cloudinary...";
       try {
-        let finalUrl = url, storagePath = "";
+        let finalUrl = url, provider = "external", publicId = "";
         if (file) {
           const uploaded = await uploadVideoToCloud(file, currentUser.uid, "vid");
-          finalUrl = uploaded.url;
-          storagePath = uploaded.storagePath;
+          finalUrl = uploaded.url; provider = uploaded.provider; publicId = uploaded.publicId;
         }
         await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
-          title, category, url: finalUrl, storagePath, isLiveRecording: false,
+          title, category, url: finalUrl, provider, publicId, isLiveRecording: false,
           author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
         });
         $("uploadForm").reset(); hide("uploadModal"); goPage("videos");
@@ -881,6 +1080,7 @@
 
     $("btnStartLive").onclick = async () => {
       if (!currentUser) return show("authModal");
+      if (getActiveRestriction(currentUser.uid)) { updateHostRestrictionBanner(); return; }
       if (!localStream) await pickMedia(false);
       const docRef = await addDoc(collection(db, "artifacts", appId, "public", "data", "lives"), {
         title: $("liveTitle").value.trim() || "Лайв излъчване", author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
@@ -901,16 +1101,16 @@
       if (mediaRecorder && mediaRecorder.state !== "inactive") {
         await new Promise((r) => { mediaRecorder.onstop = r; mediaRecorder.stop(); });
         if (recordedChunks.length && currentUser) {
-          $("studioMsg").textContent = "Качване на записа в облака...";
+          $("studioMsg").textContent = "Качване на записа в Cloudinary...";
           const blob = new Blob(recordedChunks, { type: "video/webm" });
           const uploaded = await uploadVideoToCloud(blob, currentUser.uid, "rec").catch(() => null);
           if (uploaded) {
             await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
               title: `${$("liveTitle").value.trim() || "Лайв"} (Запис)`, category: currentProfile?.prefs?.category || "Общи",
-              url: uploaded.url, storagePath: uploaded.storagePath, isLiveRecording: true,
+              url: uploaded.url, provider: uploaded.provider, publicId: uploaded.publicId, isLiveRecording: true,
               author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
             });
-            $("studioMsg").textContent = "Записът е качен в облака.";
+            $("studioMsg").textContent = "Записът е качен в Cloudinary.";
           }
         }
       }
