@@ -70,7 +70,7 @@
         <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/15 font-black text-emerald-300">OS</div>
         <div>
           <h1 class="text-base font-bold leading-tight">OneStream</h1>
-          <p class="text-[11px] text-slate-400">onestreamv2 · Multi-Page Studio</p>
+          <p class="text-[11px] text-slate-400">onestreamv2 · Cloud Studio</p>
         </div>
       </div>
 
@@ -113,10 +113,10 @@
       <div class="glass grid gap-5 rounded-3xl p-6 md:grid-cols-3">
         <div class="md:col-span-2 space-y-3">
           <span class="inline-flex items-center gap-2 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-semibold text-emerald-300">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Реална синхронизация · onestreamv2
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Облачно съхранение · onestreamv2
           </span>
           <h2 class="text-2xl font-extrabold tracking-tight">Студио за живи излъчвания, видеа и подаръци</h2>
-          <p class="text-xs text-slate-400">Купувайте точки за подкрепа на създателите и изпращайте анимирани подаръци по време на лайв или видео.</p>
+          <p class="text-xs text-slate-400">Качените видеа и записите от лайв се пазят в Firebase Storage, за да се отварят от всяко устройство. Реакциите и подаръците се синхронизират в реално време.</p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button data-go="studio" class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400">Отвори Студио</button>
             <button data-go="wallet" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300">Зареди точки</button>
@@ -124,7 +124,7 @@
         </div>
         <div class="rounded-2xl border border-white/10 bg-black/35 p-4 text-xs space-y-2">
           <div class="font-bold text-amber-300">Сигурност на плащанията</div>
-          <p class="text-slate-400">Вграденият магазин е в тестов режим (симулация). За реални пари свържете Stripe/PayPal webhook, който да начислява точките сървърно.</p>
+          <p class="text-slate-400">Магазинът за точки е в тестов режим. За реални плащания свържете сървърен webhook (Stripe/PayPal), който начислява баланса.</p>
         </div>
       </div>
 
@@ -401,7 +401,7 @@
   <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
     <div class="glass w-full max-w-md rounded-3xl p-6">
       <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-xl font-bold">Качи видео</h3>
+        <h3 class="text-xl font-bold">Качи видео в облака</h3>
         <button data-close="uploadModal" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <form id="uploadForm" class="space-y-3">
@@ -412,7 +412,7 @@
         <input id="vidUrl" type="url" placeholder="Публичен линк (.mp4 / .webm / YouTube)" class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm outline-none focus:border-emerald-400" />
         <input id="vidFile" type="file" accept="video/*" class="w-full rounded-xl border border-dashed border-white/20 bg-black/30 p-3 text-xs text-slate-300" />
         <p id="uploadError" class="hidden rounded-xl bg-rose-500/15 px-3 py-2 text-xs text-rose-300"></p>
-        <button type="submit" class="w-full rounded-xl bg-emerald-400 py-2.5 text-sm font-bold text-slate-950">Публикувай</button>
+        <button id="uploadSubmit" type="submit" class="w-full rounded-xl bg-emerald-400 py-2.5 text-sm font-bold text-slate-950">Публикувай</button>
       </form>
     </div>
   </div>
@@ -472,6 +472,9 @@
     import {
       getFirestore, doc, setDoc, getDoc, addDoc, deleteDoc, updateDoc, collection, onSnapshot, serverTimestamp, query, orderBy, runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getStorage, ref, uploadBytes, getDownloadURL, deleteObject
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBvMayBIZmHM73y8LNa7c13jWFXf_HPpas",
@@ -487,54 +490,35 @@
     isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
     const auth = getAuth(app);
     const db = getFirestore(app);
+    const storage = getStorage(app);
     const appId = "onestreamv2";
 
-    const rtcConfig = {
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        {
-          urls: [
-            "turn:ВАШИЯТ_TURN_ХОСТ:3478?transport=udp",
-            "turn:ВАШИЯТ_TURN_ХОСТ:3478?transport=tcp",
-            "turns:ВАШИЯТ_TURN_ХОСТ:5349?transport=tcp"
-          ],
-          username: "ПОТРЕБИТЕЛ_ОТ_TURN",
-          credential: "ПАРОЛА_ОТ_TURN"
-        }
-      ],
-      iceTransportPolicy: "all"
-    };
+    // Попълнете реалния си TURN сървър за надежден mobile-to-mobile WebRTC през мобилни данни
+    const turnHost = "";
+    const turnUser = "";
+    const turnPass = "";
+    const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+    if (turnHost && turnUser && turnPass) {
+      iceServers.push({
+        urls: [
+          `turn:${turnHost}:3478?transport=udp`,
+          `turn:${turnHost}:3478?transport=tcp`,
+          `turns:${turnHost}:5349?transport=tcp`
+        ],
+        username: turnUser,
+        credential: turnPass
+      });
+    }
+    const rtcConfig = { iceServers, iceCandidatePoolSize: 10, iceTransportPolicy: "all" };
 
-    const openIDB = () => new Promise((res, rej) => {
-      const r = indexedDB.open("OneStreamLocalVideos", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("videos");
-      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-    });
-    const saveLocalBlob = async (key, blob) => {
-      const idb = await openIDB();
-      return new Promise((res, rej) => {
-        const tx = idb.transaction("videos", "readwrite");
-        tx.objectStore("videos").put(blob, key);
-        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
-      });
-    };
-    const getLocalBlob = async (key) => {
-      const idb = await openIDB();
-      return new Promise((res, rej) => {
-        const tx = idb.transaction("videos", "readonly");
-        const req = tx.objectStore("videos").get(key);
-        req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
-      });
-    };
-    const deleteLocalBlob = async (key) => {
-      if (!key) return;
-      const idb = await openIDB();
-      return new Promise((res, rej) => {
-        const tx = idb.transaction("videos", "readwrite");
-        tx.objectStore("videos").delete(key);
-        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
-      });
-    };
+    async function uploadVideoToCloud(blobOrFile, uid, prefix = "vid") {
+      const ext = blobOrFile.type?.includes("mp4") ? "mp4" : "webm";
+      const storagePath = `artifacts/${appId}/videos/${uid}/${prefix}_${Date.now()}.${ext}`;
+      const storageRef = ref(storage, storagePath);
+      await uploadBytes(storageRef, blobOrFile, { contentType: blobOrFile.type || `video/${ext}` });
+      const url = await getDownloadURL(storageRef);
+      return { url, storagePath };
+    }
 
     function compressPhoto(file, size = 192) {
       return new Promise((resolve, reject) => {
@@ -631,13 +615,13 @@
       if (txUnsub) { txUnsub(); txUnsub = null; }
 
       if (user) {
-        const ref = doc(db, "artifacts", appId, "users", user.uid, "profile", "info");
-        const snap = await getDoc(ref).catch(() => null);
+        const refDoc = doc(db, "artifacts", appId, "users", user.uid, "profile", "info");
+        const snap = await getDoc(refDoc).catch(() => null);
         currentProfile = snap?.exists() ? snap.data() : { name: user.email.split("@")[0], color: "#00f0b5", points: 0, photoUrl: "", prefs: {} };
         draftPhotoUrl = currentProfile.photoUrl || "";
         syncPointsUI(currentProfile.points);
 
-        profileUnsub = onSnapshot(ref, (s) => {
+        profileUnsub = onSnapshot(refDoc, (s) => {
           if (!s.exists()) return;
           currentProfile = s.data();
           syncPointsUI(currentProfile.points);
@@ -673,7 +657,6 @@
       renderProfile();
     });
 
-    // Test top-up pack (for real money, replace with server-verified Stripe/PayPal webhook)
     document.querySelectorAll(".buy-pack").forEach((btn) => {
       btn.onclick = async () => {
         if (!currentUser) return show("authModal");
@@ -686,10 +669,7 @@
           tx.set(userRef, { points: cur + pack }, { merge: true });
         });
         await addDoc(collection(db, "artifacts", appId, "users", currentUser.uid, "transactions"), {
-          type: "topup",
-          label: `Тестово зареждане (${price} €)`,
-          delta: pack,
-          createdAt: serverTimestamp()
+          type: "topup", label: `Тестово зареждане (${price} €)`, delta: pack, createdAt: serverTimestamp()
         });
         $("walletMsg").textContent = `Добавени са +${pack} точки (тестов режим).`;
       };
@@ -723,7 +703,7 @@
       if (!currentUser || v.uid !== currentUser.uid) return;
       if (!confirm(`Изтриване на „${v.title}“?`)) return;
       await deleteDoc(doc(db, "artifacts", appId, "public", "data", "videos", v.id));
-      if (v.localKey) await deleteLocalBlob(v.localKey).catch(() => {});
+      if (v.storagePath) await deleteObject(ref(storage, v.storagePath)).catch(() => {});
     }
 
     function renderProfile() {
@@ -746,7 +726,7 @@
         const card = document.createElement("div");
         card.className = "flex items-start justify-between gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-xs";
         card.innerHTML = `<button type="button" class="text-left font-semibold hover:text-emerald-300">${v.title}<div class="text-[10px] text-slate-400">${v.category || "Общи"}${v.isLiveRecording ? " · Лайв запис" : ""}</div></button>`;
-        card.firstChild.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.localKey, v.uid);
+        card.firstChild.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.uid);
         const del = document.createElement("button");
         del.type = "button"; del.className = "rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] font-semibold text-rose-300"; del.textContent = "Изтрий";
         del.onclick = () => deleteVideo(v); card.appendChild(del); wrap.appendChild(card);
@@ -785,7 +765,7 @@
           const card = document.createElement("button");
           card.className = "rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-left hover:border-rose-400";
           card.innerHTML = `<div class="text-[11px] font-bold text-rose-300">● НА ЖИВО · ${l.author}</div><div class="mt-1 font-bold">${l.title}</div>`;
-          card.onclick = () => openPlayer(l.id, l.title, "", l.author, true, "", l.uid);
+          card.onclick = () => openPlayer(l.id, l.title, "", l.author, true, l.uid);
           el.appendChild(card);
         });
       };
@@ -799,7 +779,7 @@
           card.className = "flex flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-4 hover:border-emerald-400/50";
           const openBtn = document.createElement("button"); openBtn.className = "text-left";
           openBtn.innerHTML = `<div class="flex justify-between text-[11px] text-emerald-300"><span>${v.author}</span><span>${v.category || "Общи"}</span></div><div class="mt-1 font-bold">${v.title}</div>${v.isLiveRecording ? `<div class="mt-1 text-[10px] text-rose-300">Запис от лайв</div>` : ""}`;
-          openBtn.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.localKey, v.uid);
+          openBtn.onclick = () => openPlayer(v.id, v.title, v.url, v.author, false, v.uid);
           card.appendChild(openBtn);
           if (currentUser && v.uid === currentUser.uid) {
             const del = document.createElement("button"); del.className = "mt-3 self-end rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-300"; del.textContent = "Изтрий";
@@ -817,13 +797,29 @@
 
     $("uploadForm").onsubmit = async (e) => {
       e.preventDefault(); if (!currentUser) return show("authModal");
+      $("uploadError").classList.add("hidden");
       const title = $("vidTitle").value.trim(), category = $("vidCat").value, url = $("vidUrl").value.trim(), file = $("vidFile").files[0];
       if (!url && !file) { $("uploadError").textContent = "Добави линк или файл."; $("uploadError").classList.remove("hidden"); return; }
-      let localKey = ""; if (file) { localKey = `vid_${Date.now()}`; await saveLocalBlob(localKey, file); }
-      await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
-        title, category, url: file ? "" : url, localKey, isLiveRecording: false, author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
-      });
-      $("uploadForm").reset(); hide("uploadModal"); goPage("videos");
+
+      const btn = $("uploadSubmit"); btn.disabled = true; btn.textContent = "Качване в облака...";
+      try {
+        let finalUrl = url, storagePath = "";
+        if (file) {
+          const uploaded = await uploadVideoToCloud(file, currentUser.uid, "vid");
+          finalUrl = uploaded.url;
+          storagePath = uploaded.storagePath;
+        }
+        await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
+          title, category, url: finalUrl, storagePath, isLiveRecording: false,
+          author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
+        });
+        $("uploadForm").reset(); hide("uploadModal"); goPage("videos");
+      } catch (err) {
+        $("uploadError").textContent = err.message;
+        $("uploadError").classList.remove("hidden");
+      } finally {
+        btn.disabled = false; btn.textContent = "Публикувай";
+      }
     };
 
     function startVisualizer(stream) {
@@ -905,10 +901,17 @@
       if (mediaRecorder && mediaRecorder.state !== "inactive") {
         await new Promise((r) => { mediaRecorder.onstop = r; mediaRecorder.stop(); });
         if (recordedChunks.length && currentUser) {
-          const localKey = `rec_${Date.now()}`; await saveLocalBlob(localKey, new Blob(recordedChunks, { type: "video/webm" }));
-          await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
-            title: `${$("liveTitle").value.trim() || "Лайв"} (Запис)`, category: currentProfile?.prefs?.category || "Общи", url: "", localKey, isLiveRecording: true, author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
-          });
+          $("studioMsg").textContent = "Качване на записа в облака...";
+          const blob = new Blob(recordedChunks, { type: "video/webm" });
+          const uploaded = await uploadVideoToCloud(blob, currentUser.uid, "rec").catch(() => null);
+          if (uploaded) {
+            await addDoc(collection(db, "artifacts", appId, "public", "data", "videos"), {
+              title: `${$("liveTitle").value.trim() || "Лайв"} (Запис)`, category: currentProfile?.prefs?.category || "Общи",
+              url: uploaded.url, storagePath: uploaded.storagePath, isLiveRecording: true,
+              author: currentProfile?.name || "Потребител", uid: currentUser.uid, createdAt: serverTimestamp()
+            });
+            $("studioMsg").textContent = "Записът е качен в облака.";
+          }
         }
       }
       if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
@@ -919,7 +922,7 @@
     }
     $("btnStopLive").onclick = stopLive;
 
-    async function openPlayer(id, title, url, author, isLive = false, localKey = "", authorUid = "") {
+    async function openPlayer(id, title, url, author, isLive = false, authorUid = "") {
       currentRoomId = id; currentRoomIsLive = isLive; currentRoomAuthorUid = authorUid;
       $("giftStatus").textContent = "";
       $("playerTitle").textContent = title;
@@ -932,7 +935,13 @@
       if (isLive) {
         container.innerHTML = `<video id="remoteVideo" autoplay playsinline controls class="h-full w-full object-cover bg-black"></video>`;
         const pc = new RTCPeerConnection(rtcConfig); viewerPc = pc;
-        pc.ontrack = (ev) => { const v = $("remoteVideo"); if (v && ev.streams[0]) { v.srcObject = ev.streams[0]; v.play().catch(() => {}); } };
+        const remoteStream = new MediaStream();
+        pc.ontrack = (ev) => {
+          const v = $("remoteVideo"); if (!v) return;
+          if (ev.streams && ev.streams[0]) v.srcObject = ev.streams[0];
+          else { remoteStream.addTrack(ev.track); v.srcObject = remoteStream; }
+          v.muted = true; v.play().catch(() => {});
+        };
         const peerRef = doc(collection(db, "artifacts", appId, "public", "data", "lives", id, "peers"));
         const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
         await pc.setLocalDescription(offer); await setDoc(peerRef, { offer: { type: offer.type, sdp: offer.sdp }, createdAt: serverTimestamp() });
@@ -941,12 +950,11 @@
         onSnapshot(peerRef, async (snap) => { const d = snap.data(); if (d?.answer && !pc.currentRemoteDescription) await pc.setRemoteDescription(new RTCSessionDescription(d.answer)).catch(() => {}); });
         activeReactUnsub = onSnapshot(collection(db, "artifacts", appId, "public", "data", "lives", id, "reactions"), (snap) => snap.docChanges().forEach((c) => c.type === "added" && spawnEmoji("reactionLayer", c.doc.data().emoji || "🔥")));
         activeGiftUnsub = onSnapshot(collection(db, "artifacts", appId, "public", "data", "lives", id, "gifts"), (snap) => snap.docChanges().forEach((c) => c.type === "added" && spawnGiftBanner("giftLayer", c.doc.data())));
-      } else if (localKey) {
-        const blob = await getLocalBlob(localKey);
-        container.innerHTML = blob ? `<video class="h-full w-full" src="${URL.createObjectURL(blob)}" controls playsinline autoplay></video>` : `<div class="flex h-full items-center justify-center p-6 text-center text-xs text-amber-300">Локален запис за устройството, от което е качен.</div>`;
       } else {
         const yt = (url || "").match(/(?:youtu\.be\/|youtube\.com\/watch\?v=|youtube\.com\/embed\/)([\w-]{11})/);
-        container.innerHTML = yt ? `<iframe class="h-full w-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&playsinline=1" allowfullscreen></iframe>` : `<video class="h-full w-full" src="${url}" controls playsinline autoplay></video>`;
+        container.innerHTML = yt
+          ? `<iframe class="h-full w-full" src="https://www.youtube.com/embed/${yt[1]}?autoplay=1&playsinline=1" allowfullscreen></iframe>`
+          : `<video class="h-full w-full" src="${url}" controls playsinline autoplay></video>`;
       }
 
       show("playerModal");
@@ -985,14 +993,12 @@
         try {
           await runTransaction(db, async (tx) => {
             const sSnap = await tx.get(senderRef);
+            const rSnap = receiverRef ? await tx.get(receiverRef) : null;
             const curPts = Number(sSnap.data()?.points || 0);
             if (curPts < cost) throw new Error("NOT_ENOUGH");
+            const rPts = rSnap ? Number(rSnap.data()?.points || 0) : 0;
             tx.set(senderRef, { points: curPts - cost }, { merge: true });
-            if (receiverRef) {
-              const rSnap = await tx.get(receiverRef);
-              const rPts = Number(rSnap.data()?.points || 0);
-              tx.set(receiverRef, { points: rPts + cost }, { merge: true });
-            }
+            if (receiverRef) tx.set(receiverRef, { points: rPts + cost }, { merge: true });
           });
         } catch (err) {
           $("giftStatus").textContent = err.message === "NOT_ENOUGH" ? "Нямаш достатъчно точки. Зареди от страница „Точки“." : err.message;
@@ -1001,9 +1007,7 @@
 
         const senderName = currentProfile?.name || "Зрител";
         if (currentRoomIsLive && currentRoomId) {
-          await addDoc(collection(db, "artifacts", appId, "public", "data", "lives", currentRoomId, "gifts"), {
-            giftName, icon, cost, sender: senderName, createdAt: serverTimestamp()
-          });
+          await addDoc(collection(db, "artifacts", appId, "public", "data", "lives", currentRoomId, "gifts"), { giftName, icon, cost, sender: senderName, createdAt: serverTimestamp() });
         } else {
           spawnGiftBanner("giftLayer", { giftName, icon, cost, sender: senderName });
         }
